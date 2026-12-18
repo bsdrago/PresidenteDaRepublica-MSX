@@ -23,6 +23,6 @@ dotnet run --project PresidenteDaRepublicaMSX
 
 Alguns erros de digitação da listagem foram corrigidos: `Y+7/4` → `Y+Z/4`, `—15` → `-15`, `M<O` → `M<0` e `UX1DOD` → `U*100/P`. No fim da partida dá para jogar de novo (no MSX o programa parava).
 
-A estratégia para ficar mais tempo no poder está em [Docs/Estrategia.md](https://github.com/bsdrago/PresidenteDaRepublica/blob/master/Docs/Estrategia.md), no repositório do remake.
+A estratégia para ficar mais tempo no poder está em [Docs/Estrategia.md](Docs/Estrategia.md) (também em [.txt](Docs/Estrategia.txt) e [.pdf](Docs/Estrategia.pdf)).
 
-![Presidente da republica](https://github.com/bsdrago/PresidenteDaRepublica-MSX/blob/main/pics/screenshot.png?raw=true)
+![Presidente da republica](pics/screenshot.png)
