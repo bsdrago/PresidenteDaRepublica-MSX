@@ -21,7 +21,7 @@ dotnet run --project PresidenteDaRepublicaMSX
 - `Economia.cs`: a simulação econômica, com os mesmos nomes de variáveis do BASIC. É o mesmo arquivo do remake em Unity, então as duas versões calculam exatamente igual.
 - `President.cs`: o fluxo do jogo e o terminal estilo MSX (texto branco em fundo azul, `INPUT` com `?`, `?Redo from start` em resposta inválida, S/N com uma tecla só, como o `INKEY$`).
 
-Alguns erros de digitação da listagem foram corrigidos: `Y+7/4` → `Y+Z/4`, `—15` → `-15`, `M<O` → `M<0` e `UX1DOD` → `U*100/P`. No fim da partida dá para jogar de novo (no MSX o programa parava).
+O comportamento segue o programa original do disco, inclusive o que parece erro de digitação: a "MUDANCA NO NIVEL DE VIDA" aparece desde o 1º trimestre (`Y+7/4`) e o relatório sempre mostra 0 % de desemprego (`UX1DOD` vale 0). No fim da partida dá para jogar de novo (no MSX o programa parava).
 
 A estratégia para ficar mais tempo no poder está em [Docs/Estrategia.md](Docs/Estrategia.md) (também em [.txt](Docs/Estrategia.txt) e [.pdf](Docs/Estrategia.pdf)).
 

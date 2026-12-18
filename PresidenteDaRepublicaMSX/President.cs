@@ -61,10 +61,9 @@ static class President
         Print("Entradas por impostos: $M " + Dec(Eco.GI));
         Print("Caixa atual: $M " + Dec(Eco.BD));
         Print("Produto Nacional Bruto: $M " + Dec(Eco.GDP));
-        // A listagem diz "Y+7/4", erro de digitação de "Y+Z/4" (como "—15" e "M<O"):
-        // só mostra a mudança depois do primeiro trimestre.
-        if (Eco.AnosNoPoder > .5)
-            Print("MUDANCA NO NIVEL DE VIDA " + Num(Eco.MudancaNivelDeVida) + "%");
+        // 1410 IF Y+7/4 > .5: no programa original é mesmo "7" (conferido nos bytes do disco),
+        // então a condição é sempre verdadeira e a linha aparece desde o 1º trimestre.
+        Print("MUDANCA NO NIVEL DE VIDA " + Num(Eco.MudancaNivelDeVida) + "%");
         Print("Invest. publicos: $M " + Dec(Eco.IV));
         Print("-----------------------------------");
         Print("Sr.Presidente " + AS + ":");
@@ -118,7 +117,9 @@ static class President
         Print(" Durante o seu mandato a populacao");
         Print("cresceu " + Num(Eco.P - 3 * Economia.ML) + " pessoas.");
         Print();
-        Print("A taxa de desemprego passou a ser " + Num(Eco.TaxaDesemprego) + "%.");
+        // 2300 INT(UX1DOD/P/10): para o MSX-BASIC "UX1DOD" é a variável UX, que nunca
+        // recebe valor e vale 0. O original sempre mostra 0 %.
+        Print("A taxa de desemprego passou a ser " + Num(0) + "%.");
         Print();
         Print(" A taxa de inflacao era de " + Dec(Eco.IP) + "%.");
         Print();
