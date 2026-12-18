@@ -1,213 +1,229 @@
-﻿using System;
+﻿using System.Globalization;
 
-namespace SimulacaoPresidencial
+namespace SimulacaoPresidencial;
+
+// Presidente da República (MSX) no terminal, seguindo a listagem President.bas.
+// A simulação fica em Economia.cs, o mesmo arquivo do remake em Unity
+// (github.com/bsdrago/PresidenteDaRepublica): mantenha os dois iguais.
+static class President
 {
-    class President
+    static readonly Economia Eco = new();
+    static string AS = ""; // Nome do presidente
+
+    static void Main()
     {
-        static double ML = 1000000;
-        static double P = 3 * ML; // População
-        static double U = P / 10; // Desempregados
-        static double IV = 236; // Investimentos públicos
-        static double GE = 118; // Gastos do governo
-        static double GU = 0; // Custo do desemprego
-        static double GI = 0; // Entradas por impostos
-        static double WN = 100; // Novos salários
-        static double WO = 100; // Antigos salários
-        static double IP = 5; // Taxa de inflação
-        static double GDP = 440; // Produto Nacional Bruto
-        static double AGDP = 440; // Base do Produto Nacional Bruto
-        static double RGDP = 440; // PNB real
-        static double CN = 354; // Constante econômica
-        static double BD = 0; // Balanço
-        static double Z = 1;
-        static double Y = 0; // Anos na presidência
-        static bool GAME = false;
-        static int FLAG = 0;
-        static string AS;
+        Console.Title = "Presidente da Republica";
+        Console.CancelKeyPress += (_, _) => RestaurarTerminal();
+        CoresMsx();
 
-        static void Main(string[] args)
+        do
         {
-            Inicializacao();
-
-            while (!GAME)
+            Inicializacao();          // 1070
+            while (!Eco.Acabou)       // 1110-1230 LOOP PRINCIPAL
             {
-                P = (int)( P + ( P * 273 / ML ) );
+                Eco.CrescerPopulacao();
                 Impressao();
-                Calculos();
-
-                VerificaNivelDeVida();
-                VerificaFimDaSimulacao();
-
-                VerificaInflacao();
-                VerificaFimDaSimulacao();
-
-                VerificaDesemprego();
-                VerificaFimDaSimulacao();
-
-                VerificaDeficit();
-                VerificaFimDaSimulacao();
+                Eco.Calcular();       // calculos + verificacoes de fim
             }
+            FinalizaSimulacao();      // 2070
         }
+        while (JogarDeNovo());
 
-        static void Inicializacao()
+        RestaurarTerminal();
+    }
+
+    // 2350 INICIALIZACAO
+    static void Inicializacao()
+    {
+        Eco.Inicializar();
+        Cls();
+        Print("DIGITE O SEU NOME, PRESIDENTE");
+        do AS = Input("").Trim();
+        while (AS.Length == 0);
+    }
+
+    // 1270 IMPRESSAO (e as perguntas ao presidente)
+    static void Impressao()
+    {
+        Cls();
+        Print("Presidente: " + AS);
+        Print("No poder ha' " + Num(Eco.AnosNoPoder, "0.##") + " anos.");
+        Print("=====================================");
+        Print("--------- SITUACAO DO PAIS ----------");
+        Print("=====================================");
+        Print("Populacao: " + Num(Eco.P));
+        Print("Desempregados: " + Int(Eco.U) + "  " + Num(Eco.TaxaDesemprego) + "%");
+        Print("Sal.minimo: $" + Int(Eco.WO) + "  Inflacao: " + Int(Eco.IP) + "%");
+        Print();
+        Print("Gastos no ultimo periodo: $M " + Int(Eco.GE));
+        Print("Custo do desemprego: $M " + Dec(Eco.GU));
+        Print();
+        Print("Entradas por impostos: $M " + Dec(Eco.GI));
+        Print("Caixa atual: $M " + Dec(Eco.BD));
+        Print("Produto Nacional Bruto: $M " + Dec(Eco.GDP));
+        // A listagem diz "Y+7/4", erro de digitação de "Y+Z/4" (como "—15" e "M<O"):
+        // só mostra a mudança depois do primeiro trimestre.
+        if (Eco.AnosNoPoder > .5)
+            Print("MUDANCA NO NIVEL DE VIDA " + Num(Eco.MudancaNivelDeVida) + "%");
+        Print("Invest. publicos: $M " + Dec(Eco.IV));
+        Print("-----------------------------------");
+        Print("Sr.Presidente " + AS + ":");
+
+        Eco.GE = InputNumero("Informe os gastos do governo $M");          // 1450
+        Eco.DefinirSalarios(InputNumero("e os gastos com salarios $M"));  // 1470
+
+        Print("E' a favor dos imigrantes (S/N) ?");                        // 1500
+        char x = Tecla("SN");
+        Print(new string(' ', 20) + "Ok... " + x);
+        Thread.Sleep(500);
+        if (x != 'S')
+            return;
+
+        Eco.ReceberImigrantes(InputNumero("Permitira' a entrada de quantos imigrantes", minimo: 0)); // 1570
+    }
+
+    // 2070 FINALIZA A SIMULACAO
+    static void FinalizaSimulacao()
+    {
+        Cls();
+        Print("Presidente " + AS + ":");
+        Print();
+        Print("A linha economica de sua administracao");
+        Print("levou o nosso pais a um inaceitavel");
+        switch (Eco.Motivo)
         {
-            Console.WriteLine("DIGITE O SEU NOME, PRESIDENTE");
-            AS = Console.ReadLine();
-            BD = 0;
+            case MotivoRenuncia.Deficit:     Print("deficit de balanca."); break;
+            case MotivoRenuncia.NivelDeVida: Print("nivel de vida."); break;
+            case MotivoRenuncia.Inflacao:    Print("indice inflacionario."); break;
+            case MotivoRenuncia.Desemprego:  Print("numero de desempregados."); break;
         }
+        Print();
+        Print(" A falta de eficacia na sua administra-");
+        Print("cao e tal que foi solicitada a sua re-");
+        Print("nuncia...");
+        Print();
+        Thread.Sleep(1500);
+        Print(" O vice-presidente passa a ocupar o seu");
+        Print("cargo.");
+        Print();
+        Print(new string(' ', 15) + "TECLE ALGO.");
+        Tecla();
 
-        static void Impressao()
-        {
+        // 2260 RELATORIO DE RENUNCIA
+        Cls();
+        Print("RELATORIO DE RENUNCIA:");
+        Print();
+        Print(AS + " foi presidente por " + Num(Eco.AnosNoPoder, "0.##") + " anos.");
+        Print();
+        Print(" Durante o seu mandato a populacao");
+        Print("cresceu " + Num(Eco.P - 3 * Economia.ML) + " pessoas.");
+        Print();
+        Print("A taxa de desemprego passou a ser " + Num(Eco.TaxaDesemprego) + "%.");
+        Print();
+        Print(" A taxa de inflacao era de " + Dec(Eco.IP) + "%.");
+        Print();
+        Print("O balanco passou a ser $M " + Dec(Eco.BD) + ".");
+        Print();
+    }
+
+    // No MSX o programa parava aqui (STOP)
+    static bool JogarDeNovo()
+    {
+        Print("Jogar de novo (S/N) ?");
+        return Tecla("SN") == 'S';
+    }
+
+    // ------------------------------------------------------------------
+    // Terminal estilo MSX
+    // ------------------------------------------------------------------
+
+    static void Print(string texto = "") => Console.WriteLine(texto);
+
+    // CLS: com a saída redirecionada não há tela para limpar
+    static void Cls()
+    {
+        if (!Console.IsOutputRedirected)
             Console.Clear();
-            Console.WriteLine("Presidente: " + AS);
-            Console.WriteLine("No poder ha' " + ( Y + Z / 4 ) + " anos.");
-            Console.WriteLine("=====================================");
-            Console.WriteLine("--------- SITUACAO DO PAIS ----------");
-            Console.WriteLine("=====================================");
-            Console.WriteLine("Populacao: " + P);
-            Console.WriteLine("Desempregados: " + (int)U + "  " + (int)( 100 * U / P ) + "%");
-            Console.WriteLine("Sal.minimo: $" + (int)WO + "  Inflacao: " + (int)IP + "%");
-            Console.WriteLine("Gastos no ultimo periodo:$M " + (int)GE);
-            Console.WriteLine("Custo do desemprego:$M " + (int)( 10 * GU ) / 10);
-            Console.WriteLine("Entradas por impostos: $M " + (int)( GI * 10 ) / 10);
-            Console.WriteLine("Caixa atual: $M " + (int)( BD * 10 ) / 10);
-            Console.WriteLine("Produto Nacional Bruto: $M " + (int)( GDP * 10 ) / 10);
+    }
 
-            if (Y + 7 / 4 > .5)
-                Console.WriteLine("MUDANCA NO NIVEL DE VIDA " + (int)( ( 2 * ( ( RGDP / AGDP ) * 100 ) - 100 ) / 3 ) + "%");
+    // SCREEN 0 do MSX: texto branco no fundo azul
+    static void CoresMsx()
+    {
+        Console.BackgroundColor = ConsoleColor.Blue;
+        Console.ForegroundColor = ConsoleColor.White;
+        Cls();
+    }
 
-            Console.WriteLine("Invest. publicos: $M " + (int)( IV * 10 ) / 10);
-            Console.WriteLine("-----------------------------------");
-            Console.WriteLine("Sr.Presidente " + AS +":");
+    static void RestaurarTerminal()
+    {
+        Console.ResetColor();
+        Cls();
+    }
 
-            Console.WriteLine("Informe os gastos do governo $M");
-            GE = Convert.ToDouble(Console.ReadLine());
-
-            Console.WriteLine("e os gastos com salarios $M");
-            WN = Convert.ToDouble(Console.ReadLine()) + 1E-03;
-
-            Console.WriteLine("E' a favor dos imigrantes (S/N) ?");
-            string XS = Console.ReadLine();
-
-            if (XS != "S" && XS != "N" && XS != "s" && XS != "n")
-                Console.WriteLine("Resposta inválida. Tente novamente.");
-
-            if (XS == "S" || XS == "s")
-            {
-                Console.WriteLine("Permitira' a entrada de quantos imigrantes?");
-                double M = Convert.ToDouble(Console.ReadLine());
-
-                if (M < 0)
-                {
-                    Console.WriteLine("Número inválido. Tente novamente.");
-                }
-
-                P = P + M;
-            }
-        }
-
-        static void Calculos()
+    // INPUT "texto"; X  ->  texto? _
+    static string Input(string prompt)
+    {
+        Console.Write(prompt + "? ");
+        string? linha = Console.ReadLine();
+        if (linha == null) // fim da entrada (Ctrl+Z ou entrada redirecionada acabou)
         {
-            CN = CN + ( CN * IP / 100 );
-            U = P * ( GE + IV ) / ( CN * 10 ) + P * ( IP / 1000 );
-            GU = U * WN / ML; // CUSTO DO DESEMPREGO
-            GI = ( ( ( P - U ) * WN * .4 ) / ML ); // RENDA DOS IMPOSTOS
-            BD = BD + GI - GU - GE; // DEFICIT
-            AGDP = AGDP * ( 1 + ( IP / 100 ) );
-            GDP = GE + IV + ( ( P - U ) * WN / ML );
-            RGDP = GDP * 440 / AGDP;
-            IP = ( ( GE + IV ) / CN * .1 + ( WN / WO ) / 100 ) * 100;
-            IV = ( CN * 67 ) / ( IP * IP );
-            WO = WN;
-            Z = Z + 1;
-
-            if (Z > 4)
-            {
-                Z = 1;
-                Y = Y + 1;
-            }
+            RestaurarTerminal();
+            Environment.Exit(0);
         }
+        return linha;
+    }
 
-        static void VerificaDeficit()
+    // INPUT numérico: como no MSX-BASIC, resposta inválida dá "?Redo from start"
+    static double InputNumero(string prompt, double minimo = double.NegativeInfinity)
+    {
+        while (true)
         {
-            if (BD > -1000)
-                return;
-
-            GAME = true;
-            FLAG = 1;
-        }
-
-        static void VerificaNivelDeVida()
-        {
-            if (Y < .75)
-                return;
-
-            if ((int)( ( 2 * ( ( RGDP / AGDP ) * 100 ) - 100 ) / 3 ) > -15)
-                return;
-
-            GAME = true;
-            FLAG = 2;
-        }
-
-        static void VerificaInflacao()
-        {
-            if (IP < 15)
-                return;
-
-            GAME = true;
-            FLAG = 3;
-        }
-
-        static void VerificaDesemprego()
-        {
-            if ((int)( U * 100 / P ) < 15)
-                return;
-
-            GAME = true;
-            FLAG = 4;
-        }
-
-        static void VerificaFimDaSimulacao()
-        {
-            if (GAME)
-            {
-                FinalizaSimulacao();
-            }
-        }
-
-        static void FinalizaSimulacao()
-        {
-            Console.Clear();
-            Console.WriteLine("Presidente " + AS +":");
-            Console.WriteLine("A linha economica de sua administracao");
-            Console.WriteLine("levou o nosso pais a um inaceitavel");
-
-            switch (FLAG)
-            {
-                case 1:
-                Console.WriteLine("deficit de balanca.");
-                break;
-                case 2:
-                Console.WriteLine("nivel de vida.");
-                break;
-                case 3:
-                Console.WriteLine("indice inflacionario.");
-                break;
-                case 4:
-                Console.WriteLine("numero de desempregados");
-                break;
-            }
-
-            Console.WriteLine("A falta de eficacia na sua administracao e tal que foi solicitada a sua renuncia...");
-            Console.WriteLine("O vice-presidente passa a ocupar o seu cargo.");
-            Console.WriteLine("RELATORIO DE RENUNCIA:");
-            Console.WriteLine(AS +" foi presidente por " + ( Y + ( Z * .25 ) ) + " anos.");
-            Console.WriteLine("Durante o seu mandato a populacao cresceu " + ( P - 3 * ML ) + " pessoas.");
-            Console.WriteLine("A taxa de desemprego passou a ser " + (int)( U * 100 / P ) / 10 + "%.");
-            Console.WriteLine("A taxa de inflacao era de " + (int)( IP * 10 ) / 10 + "%.");
-            Console.WriteLine("O balanco passou a ser $M " + (int)( BD * 10 ) / 10 + ".");
-
-            Console.ReadKey(); // Necessario para amostrar o resultado na tela 
+            string s = Input(prompt).Trim().Replace(',', '.');
+            if (double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out double v) && v >= minimo)
+                return v;
+            Print("?Redo from start");
         }
     }
+
+    // INKEY$: espera uma tecla (entre as aceitas, se houver) sem precisar de ENTER
+    static char Tecla(string aceitas = "")
+    {
+        while (true)
+        {
+            char c = char.ToUpperInvariant(LerTecla());
+            if (aceitas.Length == 0 || aceitas.Contains(c))
+                return c;
+        }
+    }
+
+    static char LerTecla()
+    {
+        if (!Console.IsInputRedirected)
+            return Console.ReadKey(intercept: true).KeyChar;
+
+        // Entrada redirecionada (testes): uma tecla por linha
+        while (true)
+        {
+            string? linha = Console.ReadLine();
+            if (linha == null)
+            {
+                RestaurarTerminal();
+                Environment.Exit(0);
+            }
+            if (linha.Trim().Length > 0)
+                return linha.Trim()[0];
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Formatação (ponto decimal, como no MSX)
+    // ------------------------------------------------------------------
+
+    static string Num(double v, string formato = "0") => v.ToString(formato, CultureInfo.InvariantCulture);
+
+    // INT(x)
+    static string Int(double v) => Num(Math.Floor(v));
+
+    // INT(x*10)/10
+    static string Dec(double v) => Num(Math.Floor(v * 10) / 10, "0.#");
 }
